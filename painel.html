@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BarberOS — Painel da Barbearia</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:      #0A0806;
+      --surface: #121009;
+      --surface2:#1A160F;
+      --surface3:#221C14;
+      --gold:    #C9A84C;
+      --gold2:   #E8C87A;
+      --cream:   #F5F0E8;
+      --rust:    #B54E2A;
+      --green:   #2D6A4F;
+      --green2:  #40916C;
+      --border:  rgba(201,168,76,0.12);
+      --muted:   #6B5B45;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+    html,body{height:100%;background:var(--bg);color:var(--cream);font-family:'Syne',sans-serif;overflow:hidden;}
+
+    /* ── LAYOUT ── */
+    #app{display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr;height:100vh;}
+
+    /* ── TOP BAR ── */
+    .topbar{
+      grid-column:1/-1;
+      background:var(--surface);
+      border-bottom:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between;
+      padding:0 24px;
+      z-index:10;
+    }
+    .topbar-logo{font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--gold);}
+    .topbar-logo span{color:var(--cream);}
+    .topbar-right{display:flex;align-items:center;gap:16px;}
+    .topbar-barbearia{
+      font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:2px;
+      color:var(--muted);
+    }
+    .topbar-notif{
+      width:32px;height:32px;border-radius:50%;
+      background:var(--surface2);border:1px solid var(--border);
+      display:flex;align-items:center;justify-content:center;
+      font-size:.85rem;cursor:pointer;position:relative;
+    }
+    .notif-dot{
+      position:absolute;top:4px;right:4px;
+      width:7px;height:7px;border-radius:50%;
+      background:var(--rust);border:1px solid var(--bg);
+    }
+    .topbar-avatar{
+      width:32px;height:32px;border-radius:50%;
+      background:rgba(201,168,76,0.15);border:1px solid var(--border);
+      display:flex;align-items:center;justify-content:center;font-size:.9rem;cursor:pointer;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar{
+      background:var(--surface);
+      border-right:1px solid var(--border);
+      padding:20px 0;
+      overflow-y:auto;
+    }
+    .sidebar::-webkit-scrollbar{display:none;}
+    .nav-section{margin-bottom:24px;}
+    .nav-label{
+      font-family:'DM Mono',monospace;font-size:.5rem;letter-spacing:3px;
+      color:var(--muted);padding:0 16px;margin-bottom:6px;
+    }
+    .nav-item{
+      display:flex;align-items:center;gap:10px;
+      padding:10px 16px;cursor:pointer;
+      transition:all .15s;
+      border-left:2px solid transparent;
+      font-size:.78rem;font-weight:600;color:var(--muted);
+    }
+    .nav-item:hover{color:var(--cream);background:rgba(201,168,76,0.04);}
+    .nav-item.active{
+      color:var(--gold);
+      border-left-color:var(--gold);
+      background:rgba(201,168,76,0.06);
+    }
+    .nav-icon{font-size:1rem;width:20px;text-align:center;}
+    .nav-badge{
+      margin-left:auto;background:var(--rust);color:#fff;
+      font-size:.5rem;padding:2px 6px;border-radius:100px;
+    }
+    .sidebar-footer{
+      margin-top:auto;padding:16px;
+      border-top:1px solid var(--border);
+    }
+    .sidebar-plan{
+      background:rgba(201,168,76,0.06);border:1px solid var(--border);border-radius:4px;padding:12px;
+    }
+    .sp-label{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:2px;color:var(--muted);margin-bottom:4px;}
+    .sp-plan{font-size:.8rem;font-weight:700;color:var(--gold);}
+    .sp-days{font-size:.6rem;color:var(--muted);}
+
+    /* ── CONTENT ── */
+    .content{overflow-y:auto;padding:24px;}
+    .content::-webkit-scrollbar{width:4px;}
+    .content::-webkit-scrollbar-track{background:transparent;}
+    .content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+    /* ── PAGE ── */
+    .page{display:none;}
+    .page.active{display:block;}
+
+    .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+    .page-title{font-family:'DM Serif Display',serif;font-size:1.6rem;}
+    .page-title em{font-style:italic;color:var(--gold);}
+    .page-sub{font-size:.7rem;color:var(--muted);margin-top:4px;font-family:'DM Mono',monospace;letter-spacing:1px;}
+    .btn-action{
+      background:var(--gold);color:var(--bg);
+      padding:10px 20px;border-radius:2px;border:none;cursor:pointer;
+      font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:1px;
+      display:flex;align-items:center;gap:8px;transition:all .15s;
+    }
+    .btn-action:hover{background:var(--gold2);}
+    .btn-ghost-sm{
+      background:transparent;color:var(--muted);
+      padding:10px 16px;border-radius:2px;border:1px solid var(--border);cursor:pointer;
+      font-family:'Syne',sans-serif;font-size:.72rem;font-weight:600;
+      transition:all .15s;
+    }
+    .btn-ghost-sm:hover{color:var(--cream);border-color:rgba(201,168,76,0.3);}
+
+    /* ── CARDS ── */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:4px;}
+
+    /* ── KPI ROW ── */
+    .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+    .kpi{padding:20px;position:relative;overflow:hidden;}
+    .kpi::after{
+      content:attr(data-icon);
+      position:absolute;right:12px;bottom:8px;
+      font-size:2rem;opacity:.08;
+    }
+    .kpi-label{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:2px;color:var(--muted);margin-bottom:8px;}
+    .kpi-val{font-family:'DM Serif Display',serif;font-size:1.8rem;color:var(--cream);margin-bottom:4px;}
+    .kpi-delta{font-size:.65rem;}
+    .up{color:#4ADE80;}.dn{color:#F87171;}
+
+    /* ── MAIN GRID ── */
+    .main-grid{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-bottom:16px;}
+
+    /* ── AGENDA ── */
+    .agenda-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);}
+    .agenda-title{font-size:.75rem;font-weight:700;letter-spacing:1px;}
+    .agenda-nav{display:flex;gap:6px;}
+    .ag-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:2px;cursor:pointer;font-size:.7rem;transition:all .15s;}
+    .ag-btn:hover{color:var(--cream);border-color:rgba(201,168,76,0.3);}
+    .agenda-body{padding:16px;}
+    .time-slots{display:flex;flex-direction:column;gap:6px;}
+    .slot-row{display:flex;align-items:center;gap:10px;}
+    .slot-time{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);width:40px;flex-shrink:0;}
+    .slot-line{flex:1;height:1px;background:var(--border);}
+    .slot-card{
+      flex:1;padding:8px 12px;border-radius:3px;
+      display:flex;align-items:center;gap:10px;
+      cursor:pointer;transition:opacity .15s;
+    }
+    .slot-card:hover{opacity:.85;}
+    .slot-card.booked{background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.2);}
+    .slot-card.free{background:rgba(45,106,79,0.12);border:1px dashed rgba(45,106,79,0.3);}
+    .slot-card.busy{background:rgba(181,78,42,0.1);border:1px solid rgba(181,78,42,0.2);}
+    .slot-name{font-size:.72rem;flex:1;}
+    .slot-service{font-family:'DM Mono',monospace;font-size:.58rem;color:var(--muted);}
+    .slot-price{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--gold);}
+    .slot-status{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+    .ss-ok{background:#4ADE80;}.ss-wait{background:var(--gold);}.ss-free{background:var(--green2);}
+
+    /* ── SIDEBAR PANEL ── */
+    .side-panel{display:flex;flex-direction:column;gap:16px;}
+
+    /* ── TODAY SUMMARY ── */
+    .today-card{padding:20px;}
+    .tc-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+    .tc-title{font-size:.7rem;font-weight:700;letter-spacing:1px;color:var(--muted);}
+    .tc-date{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--gold);}
+    .tc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .tc-stat{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:10px;text-align:center;}
+    .tc-val{font-family:'DM Serif Display',serif;font-size:1.3rem;color:var(--cream);}
+    .tc-key{font-family:'DM Mono',monospace;font-size:.5rem;letter-spacing:1px;color:var(--muted);margin-top:2px;}
+    .tc-bar{margin-top:16px;}
+    .tc-bar-label{display:flex;justify-content:space-between;font-size:.6rem;color:var(--muted);margin-bottom:6px;}
+    .bar-track{height:4px;background:var(--surface3);border-radius:2px;overflow:hidden;}
+    .bar-fill{height:100%;background:var(--gold);border-radius:2px;transition:width .5s;}
+
+    /* ── WHATSAPP MESSAGES ── */
+    .wpp-card{padding:16px;}
+    .wpp-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+    .wpp-title{font-size:.7rem;font-weight:700;letter-spacing:1px;color:var(--muted);}
+    .wpp-dot{display:flex;align-items:center;gap:5px;font-size:.55rem;color:#4ADE80;}
+    .wpp-dot::before{content:'';width:6px;height:6px;border-radius:50%;background:#4ADE80;box-shadow:0 0 6px #4ADE80;animation:pulse 1.5s infinite;}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    .wpp-msgs{display:flex;flex-direction:column;gap:8px;}
+    .wpp-msg{
+      background:var(--surface2);border:1px solid var(--border);border-radius:6px;
+      padding:10px 12px;font-size:.68rem;cursor:pointer;transition:border-color .15s;
+    }
+    .wpp-msg:hover{border-color:rgba(201,168,76,0.3);}
+    .wm-name{font-weight:700;margin-bottom:2px;display:flex;justify-content:space-between;}
+    .wm-time{font-family:'DM Mono',monospace;font-size:.55rem;color:var(--muted);}
+    .wm-text{color:var(--muted);font-size:.65rem;line-height:1.5;}
+
+    /* ── BOTTOM ROW ── */
+    .bottom-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+
+    /* ── CHART ── */
+    .chart-card{padding:20px;}
+    .chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+    .chart-title{font-size:.7rem;font-weight:700;letter-spacing:1px;color:var(--muted);}
+    .mini-chart{display:flex;align-items:flex-end;gap:4px;height:80px;}
+    .mc-bar{flex:1;border-radius:2px 2px 0 0;min-width:14px;cursor:pointer;transition:opacity .15s;}
+    .mc-bar:hover{opacity:.8;}
+    .chart-legend{display:flex;justify-content:space-between;margin-top:6px;}
+    .chart-legend span{font-family:'DM Mono',monospace;font-size:.5rem;color:var(--muted);}
+
+    /* ── TEAM ── */
+    .team-list{display:flex;flex-direction:column;gap:8px;padding:16px;}
+    .team-item{display:flex;align-items:center;gap:10px;}
+    .team-avatar{
+      width:34px;height:34px;border-radius:50%;
+      background:rgba(201,168,76,0.12);border:1px solid var(--border);
+      display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0;
+    }
+    .team-info{flex:1;}
+    .team-name{font-size:.75rem;font-weight:700;}
+    .team-role{font-size:.58rem;color:var(--muted);}
+    .team-perf{text-align:right;}
+    .team-val{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--gold);}
+    .team-cuts{font-size:.55rem;color:var(--muted);}
+
+    /* ── SERVICES ── */
+    .services-list{display:flex;flex-direction:column;gap:6px;padding:16px;}
+    .service-item{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:3px;
+    }
+    .svc-name{font-size:.72rem;}
+    .svc-price{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--gold);}
+    .svc-time{font-size:.6rem;color:var(--muted);}
+
+    /* ── CLIENTS PAGE ── */
+    .clients-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+    .client-card{padding:20px;}
+    .cc-top{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+    .cc-avatar{
+      width:44px;height:44px;border-radius:50%;
+      background:rgba(201,168,76,0.12);border:1px solid var(--border);
+      display:flex;align-items:center;justify-content:center;font-size:1.2rem;
+    }
+    .cc-name{font-size:.85rem;font-weight:700;}
+    .cc-since{font-size:.6rem;color:var(--muted);}
+    .cc-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+    .cc-stat{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:8px;text-align:center;}
+    .cc-stat-val{font-family:'DM Serif Display',serif;font-size:1rem;color:var(--cream);}
+    .cc-stat-key{font-size:.5rem;letter-spacing:1px;color:var(--muted);}
+    .cc-tag{
+      margin-top:12px;display:inline-block;
+      padding:3px 10px;border-radius:2px;font-size:.55rem;letter-spacing:1px;
+    }
+    .tag-vip{background:rgba(201,168,76,0.15);color:var(--gold);border:1px solid rgba(201,168,76,0.3);}
+    .tag-rec{background:rgba(45,106,79,0.2);color:#4ADE80;border:1px solid rgba(45,106,79,0.4);}
+    .tag-new{background:rgba(181,78,42,0.15);color:#F87171;border:1px solid rgba(181,78,42,0.3);}
+
+    /* ── FINANCE PAGE ── */
+    .finance-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+    .finance-list{display:flex;flex-direction:column;gap:8px;padding:20px;}
+    .finance-item{
+      display:flex;align-items:center;gap:12px;
+      padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:3px;
+    }
+    .fi-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+    .fi-label{flex:1;font-size:.75rem;}
+    .fi-val{font-family:'DM Mono',monospace;font-size:.75rem;}
+    .fi-in{color:#4ADE80;}.fi-out{color:#F87171;}
+
+    /* ── WHATSAPP PAGE ── */
+    .wpp-page{display:grid;grid-template-columns:280px 1fr;gap:16px;height:calc(100vh - 56px - 48px - 60px);}
+    .wpp-contacts{overflow-y:auto;display:flex;flex-direction:column;gap:6px;}
+    .wpp-contacts::-webkit-scrollbar{display:none;}
+    .contact-item{
+      display:flex;align-items:center;gap:10px;
+      padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:4px;
+      cursor:pointer;transition:border-color .15s;
+    }
+    .contact-item:hover,.contact-item.active{border-color:rgba(201,168,76,0.3);}
+    .ci-avatar{
+      width:36px;height:36px;border-radius:50%;
+      background:rgba(201,168,76,0.1);border:1px solid var(--border);
+      display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0;
+    }
+    .ci-name{font-size:.75rem;font-weight:700;}
+    .ci-preview{font-size:.6rem;color:var(--muted);}
+    .ci-time{font-size:.55rem;color:var(--muted);margin-left:auto;}
+    .chat-panel{background:var(--surface);border:1px solid var(--border);border-radius:4px;display:flex;flex-direction:column;}
+    .chat-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+    .chat-name{font-size:.85rem;font-weight:700;}
+    .chat-status{font-size:.6rem;color:#4ADE80;}
+    .chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;}
+    .chat-messages::-webkit-scrollbar{display:none;}
+    .msg{max-width:70%;padding:8px 12px;border-radius:6px;font-size:.72rem;line-height:1.6;}
+    .msg-client{background:var(--surface2);border:1px solid var(--border);align-self:flex-start;}
+    .msg-bot{background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.2);align-self:flex-end;color:var(--cream);}
+    .msg-time{font-family:'DM Mono',monospace;font-size:.5rem;color:var(--muted);margin-top:3px;}
+    .chat-input{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;}
+    .chat-input input{
+      flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:3px;
+      padding:8px 12px;color:var(--cream);font-family:'Syne',sans-serif;font-size:.75rem;outline:none;
+    }
+    .chat-input input::placeholder{color:var(--muted);}
+    .chat-send{
+      background:var(--gold);color:var(--bg);border:none;border-radius:3px;
+      padding:8px 16px;cursor:pointer;font-size:.75rem;font-weight:700;
+    }
+
+    @media(max-width:1100px){
+      .main-grid{grid-template-columns:1fr;}
+      .side-panel{display:none;}
+      .kpi-row{grid-template-columns:repeat(2,1fr);}
+      .bottom-row{grid-template-columns:1fr;}
+      .clients-grid{grid-template-columns:1fr 1fr;}
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-logo">Barber<span>OS</span></div>
+    <div class="topbar-right">
+      <div class="topbar-barbearia">✂ BLADE & STYLE — SP</div>
+      <div class="topbar-notif">🔔<div class="notif-dot"></div></div>
+      <div class="topbar-avatar">👤</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-section">
+      <div class="nav-label">PRINCIPAL</div>
+      <div class="nav-item active" onclick="showPage('dashboard')"><div class="nav-icon">🏠</div>Dashboard</div>
+      <div class="nav-item" onclick="showPage('agenda')"><div class="nav-icon">📅</div>Agenda<div class="nav-badge">9</div></div>
+      <div class="nav-item" onclick="showPage('clientes')"><div class="nav-icon">👥</div>Clientes</div>
+      <div class="nav-item" onclick="showPage('whatsapp')"><div class="nav-icon">💬</div>WhatsApp<div class="nav-badge">3</div></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">FINANCEIRO</div>
+      <div class="nav-item" onclick="showPage('financeiro')"><div class="nav-icon">💰</div>Financeiro</div>
+      <div class="nav-item" onclick="showPage('comissoes')"><div class="nav-icon">✂</div>Comissões</div>
+      <div class="nav-item" onclick="showPage('assinaturas')"><div class="nav-icon">🔁</div>Assinaturas</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">CONFIGURAR</div>
+      <div class="nav-item" onclick="showPage('servicos')"><div class="nav-icon">⚙️</div>Serviços</div>
+      <div class="nav-item" onclick="showPage('equipe')"><div class="nav-icon">👨‍💼</div>Equipe</div>
+      <div class="nav-item" onclick="window.location.href='index.html'"><div class="nav-icon">🌐</div>Ver site</div>
+    </div>
+    <div style="padding:16px;margin-top:auto;">
+      <div class="sidebar-plan">
+        <div class="sp-label">PLANO ATUAL</div>
+        <div class="sp-plan">PRO · R$99/mês</div>
+        <div class="sp-days">Renova em 12 dias</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Olá, <em>Thiago</em> ✂</div>
+          <div class="page-sub">SEXTA-FEIRA · 23 DE MAIO DE 2026</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-ghost-sm" onclick="showPage('agenda')">📅 Ver agenda</button>
+          <button class="btn-action" onclick="alert('Novo agendamento!')">+ Agendar</button>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-row">
+        <div class="card kpi" data-icon="💰">
+          <div class="kpi-label">FATURAMENTO HOJE</div>
+          <div class="kpi-val">R$890</div>
+          <div class="kpi-delta up">↑ 12% vs ontem</div>
+        </div>
+        <div class="card kpi" data-icon="📅">
+          <div class="kpi-label">AGENDAMENTOS</div>
+          <div class="kpi-val">9 / 12</div>
+          <div class="kpi-delta up">↑ 3 disponíveis</div>
+        </div>
+        <div class="card kpi" data-icon="👥">
+          <div class="kpi-label">CLIENTES HOJE</div>
+          <div class="kpi-val">9</div>
+          <div class="kpi-delta up">↑ 2 novos</div>
+        </div>
+        <div class="card kpi" data-icon="🔁">
+          <div class="kpi-label">ASSINANTES ATIVOS</div>
+          <div class="kpi-val">34</div>
+          <div class="kpi-delta up">↑ R$1.700/mês</div>
+        </div>
+      </div>
+
+      <!-- MAIN GRID -->
+      <div class="main-grid">
+        <!-- AGENDA DO DIA -->
+        <div class="card">
+          <div class="agenda-header">
+            <div class="agenda-title">AGENDA DE HOJE</div>
+            <div class="agenda-nav">
+              <button class="ag-btn">← Ontem</button>
+              <button class="ag-btn" style="color:var(--gold);">Hoje</button>
+              <button class="ag-btn">Amanhã →</button>
+            </div>
+          </div>
+          <div class="agenda-body">
+            <div class="time-slots" id="agenda-slots"></div>
+          </div>
+        </div>
+
+        <!-- SIDE PANEL -->
+        <div class="side-panel">
+          <!-- TODAY SUMMARY -->
+          <div class="card today-card">
+            <div class="tc-header">
+              <div class="tc-title">RESUMO DO DIA</div>
+              <div class="tc-date">23 MAI</div>
+            </div>
+            <div class="tc-stats">
+              <div class="tc-stat"><div class="tc-val">R$890</div><div class="tc-key">RECEITA</div></div>
+              <div class="tc-stat"><div class="tc-val">9</div><div class="tc-key">CORTES</div></div>
+              <div class="tc-stat"><div class="tc-val">75%</div><div class="tc-key">OCUPAÇÃO</div></div>
+              <div class="tc-stat" style="color:#4ADE80"><div class="tc-val">0</div><div class="tc-key">FALTAS</div></div>
+            </div>
+            <div class="tc-bar">
+              <div class="tc-bar-label"><span>Meta do dia</span><span style="color:var(--gold)">89%</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:89%"></div></div>
+            </div>
+          </div>
+
+          <!-- WHATSAPP -->
+          <div class="card wpp-card">
+            <div class="wpp-header">
+              <div class="wpp-title">BOT WHATSAPP</div>
+              <div class="wpp-dot">ATIVO</div>
+            </div>
+            <div class="wpp-msgs">
+              <div class="wpp-msg" onclick="showPage('whatsapp')">
+                <div class="wm-name">Carlos M. <span class="wm-time">09:12</span></div>
+                <div class="wm-text">Quero agendar para amanhã às 10h...</div>
+              </div>
+              <div class="wpp-msg" onclick="showPage('whatsapp')">
+                <div class="wm-name">Rafael S. <span class="wm-time">08:45</span></div>
+                <div class="wm-text">Obrigado pelo lembrete! Confirmo o horário.</div>
+              </div>
+              <div class="wpp-msg" onclick="showPage('whatsapp')">
+                <div class="wm-name">João P. <span class="wm-time">08:20</span></div>
+                <div class="wm-text">Preciso cancelar meu horário de hoje...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM ROW -->
+      <div class="bottom-row">
+        <!-- FATURAMENTO SEMANAL -->
+        <div class="card chart-card">
+          <div class="chart-header">
+            <div class="chart-title">FATURAMENTO SEMANAL</div>
+            <span style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--gold)">R$5.240</span>
+          </div>
+          <div class="mini-chart" id="week-chart"></div>
+          <div class="chart-legend">
+            <span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span>
+          </div>
+        </div>
+
+        <!-- EQUIPE -->
+        <div class="card">
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:.7rem;font-weight:700;letter-spacing:1px;color:var(--muted);">EQUIPE HOJE</div>
+          <div class="team-list" id="team-list"></div>
+        </div>
+
+        <!-- SERVIÇOS MAIS PEDIDOS -->
+        <div class="card">
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:.7rem;font-weight:700;letter-spacing:1px;color:var(--muted);">TOP SERVIÇOS</div>
+          <div class="services-list" id="services-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ AGENDA ══ -->
+    <div class="page" id="page-agenda">
+      <div class="page-header">
+        <div><div class="page-title">Agenda <em>Completa</em></div><div class="page-sub">GERENCIAR HORÁRIOS E AGENDAMENTOS</div></div>
+        <button class="btn-action" onclick="alert('Novo agendamento!')">+ Novo Agendamento</button>
+      </div>
+      <div class="card" style="padding:32px;text-align:center;color:var(--muted);">
+        <div style="font-size:3rem;margin-bottom:12px;">📅</div>
+        <div style="font-family:'DM Serif Display',serif;font-size:1.5rem;margin-bottom:8px;">Agenda <em style="color:var(--gold)">em desenvolvimento</em></div>
+        <div style="font-size:.8rem;">Visualização semanal e mensal com arrastar e soltar</div>
+      </div>
+    </div>
+
+    <!-- ══ CLIENTES ══ -->
+    <div class="page" id="page-clientes">
+      <div class="page-header">
+        <div><div class="page-title">Clientes <em>& Fidelidade</em></div><div class="page-sub">432 CLIENTES CADASTRADOS</div></div>
+        <button class="btn-action">+ Cadastrar</button>
+      </div>
+      <div class="clients-grid" id="clients-grid"></div>
+    </div>
+
+    <!-- ══ WHATSAPP ══ -->
+    <div class="page" id="page-whatsapp">
+      <div class="page-header">
+        <div><div class="page-title">Bot <em>WhatsApp</em></div><div class="page-sub">3 CONVERSAS ATIVAS</div></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div style="display:flex;align-items:center;gap:6px;font-size:.65rem;color:#4ADE80;"><div style="width:8px;height:8px;border-radius:50%;background:#4ADE80;box-shadow:0 0 8px #4ADE80;"></div>BOT ATIVO</div>
+        </div>
+      </div>
+      <div class="wpp-page">
+        <div class="wpp-contacts" id="wpp-contacts"></div>
+        <div class="chat-panel">
+          <div class="chat-header">
+            <div style="width:32px;height:32px;border-radius:50%;background:rgba(201,168,76,.1);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;">👤</div>
+            <div><div class="chat-name">Carlos Mendes</div><div class="chat-status">● online</div></div>
+          </div>
+          <div class="chat-messages" id="chat-msgs"></div>
+          <div class="chat-input">
+            <input placeholder="Responder como bot..." id="chat-input-field"/>
+            <button class="chat-send" onclick="sendMsg()">Enviar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ FINANCEIRO ══ -->
+    <div class="page" id="page-financeiro">
+      <div class="page-header">
+        <div><div class="page-title">Financeiro <em>& Caixa</em></div><div class="page-sub">MAIO 2026</div></div>
+        <button class="btn-action">📊 Exportar</button>
+      </div>
+      <div class="kpi-row">
+        <div class="card kpi" data-icon="💵">
+          <div class="kpi-label">RECEITA DO MÊS</div>
+          <div class="kpi-val">R$18.540</div>
+          <div class="kpi-delta up">↑ 22% vs abr</div>
+        </div>
+        <div class="card kpi" data-icon="📉">
+          <div class="kpi-label">DESPESAS</div>
+          <div class="kpi-val">R$4.200</div>
+          <div class="kpi-delta dn">↓ 5% vs abr</div>
+        </div>
+        <div class="card kpi" data-icon="💎">
+          <div class="kpi-label">LUCRO LÍQUIDO</div>
+          <div class="kpi-val">R$14.340</div>
+          <div class="kpi-delta up">↑ 31% vs abr</div>
+        </div>
+        <div class="card kpi" data-icon="🔁">
+          <div class="kpi-label">RECEITA RECORRENTE</div>
+          <div class="kpi-val">R$1.700</div>
+          <div class="kpi-delta up">34 assinantes</div>
+        </div>
+      </div>
+      <div class="finance-grid">
+        <div class="card">
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:.7rem;font-weight:700;letter-spacing:1px;color:var(--muted);">ENTRADAS RECENTES</div>
+          <div class="finance-list" id="finance-in"></div>
+        </div>
+        <div class="card">
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border);font-size:.7rem;font-weight:700;letter-spacing:1px;color:var(--muted);">DESPESAS RECENTES</div>
+          <div class="finance-list" id="finance-out"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Placeholder pages -->
+    <div class="page" id="page-comissoes"><div class="page-header"><div><div class="page-title">Comissões <em>Automáticas</em></div></div></div><div class="card" style="padding:32px;text-align:center;color:var(--muted);"><div style="font-size:3rem;margin-bottom:12px;">✂</div><div style="font-family:'DM Serif Display',serif;font-size:1.5rem;margin-bottom:8px;">Comissões em <em style="color:var(--gold)">breve</em></div><div style="font-size:.8rem;">Cálculo automático por barbeiro com split de pagamento</div></div></div>
+    <div class="page" id="page-assinaturas"><div class="page-header"><div><div class="page-title">Clube de <em>Assinaturas</em></div></div></div><div class="card" style="padding:32px;text-align:center;color:var(--muted);"><div style="font-size:3rem;margin-bottom:12px;">🔁</div><div style="font-family:'DM Serif Display',serif;font-size:1.5rem;margin-bottom:8px;">Assinaturas em <em style="color:var(--gold)">breve</em></div><div style="font-size:.8rem;">Planos mensais de corte com cobrança automática no Pix</div></div></div>
+    <div class="page" id="page-servicos"><div class="page-header"><div><div class="page-title">Serviços & <em>Preços</em></div></div></div><div class="card" style="padding:32px;text-align:center;color:var(--muted);"><div style="font-size:3rem;margin-bottom:12px;">⚙️</div><div style="font-family:'DM Serif Display',serif;font-size:1.5rem;margin-bottom:8px;">Configurações em <em style="color:var(--gold)">breve</em></div><div style="font-size:.8rem;">Gerencie serviços, duração e preços</div></div></div>
+    <div class="page" id="page-equipe"><div class="page-header"><div><div class="page-title">Equipe & <em>Barbeiros</em></div></div></div><div class="card" style="padding:32px;text-align:center;color:var(--muted);"><div style="font-size:3rem;margin-bottom:12px;">👨‍💼</div><div style="font-family:'DM Serif Display',serif;font-size:1.5rem;margin-bottom:8px;">Equipe em <em style="color:var(--gold)">breve</em></div><div style="font-size:.8rem;">Gerencie barbeiros, horários e regras de comissão</div></div></div>
+
+  </div><!-- /content -->
+</div><!-- /app -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ─── NAV ───────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ─── AGENDA DATA ───────────────────────────────────────────
+const slots = [
+  {time:'08:00',name:'—',type:'free',service:'',price:''},
+  {time:'09:00',name:'Carlos Mendes',type:'booked',service:'Corte + Barba',price:'R$60'},
+  {time:'09:45',name:'Rafael Silva',type:'booked',service:'Corte',price:'R$40'},
+  {time:'10:30',name:'—',type:'free',service:'Disponível',price:''},
+  {time:'11:00',name:'João Pedro',type:'booked',service:'Combo VIP',price:'R$90'},
+  {time:'11:45',name:'Lucas Torres',type:'booked',service:'Barba',price:'R$35'},
+  {time:'13:00',name:'—',type:'free',service:'Disponível',price:''},
+  {time:'14:00',name:'Marcos Lima',type:'booked',service:'Corte',price:'R$40'},
+  {time:'14:45',name:'Paulo Ramos',type:'booked',service:'Corte + Barba',price:'R$60'},
+  {time:'16:00',name:'André Costa',type:'booked',service:'Hidratação',price:'R$55'},
+  {time:'17:00',name:'—',type:'free',service:'Disponível',price:''},
+  {time:'18:00',name:'Felipe Dias',type:'busy',service:'VIP · Assinante',price:'R$0'},
+];
+function renderAgenda() {
+  const el = document.getElementById('agenda-slots');
+  el.innerHTML = slots.map(s => `
+    <div class="slot-row">
+      <div class="slot-time">${s.time}</div>
+      <div class="slot-card ${s.type}">
+        <div class="slot-status ${s.type==='booked'?'ss-ok':s.type==='free'?'ss-free':'ss-wait'}"></div>
+        <div class="slot-name">${s.name || s.service}</div>
+        ${s.service && s.type!=='free'?`<div class="slot-service">${s.service}</div>`:''}
+        ${s.price?`<div class="slot-price">${s.price}</div>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── WEEK CHART ────────────────────────────────────────────
+const weekData = [620,780,540,910,890,1120,0];
+function renderWeekChart() {
+  const el = document.getElementById('week-chart');
+  const max = Math.max(...weekData);
+  el.innerHTML = weekData.map((v,i) => {
+    const h = v > 0 ? Math.round((v/max)*72)+8 : 8;
+    const isToday = i===4;
+    return `<div class="mc-bar" style="height:${h}px;background:${isToday?'var(--gold)':'rgba(201,168,76,0.25)'};${isToday?'box-shadow:0 0 12px rgba(201,168,76,0.3);':''}" title="R$${v}"></div>`;
+  }).join('');
+}
+
+// ─── TEAM ──────────────────────────────────────────────────
+const team = [
+  {name:'Thiago (você)',role:'Dono · Barbeiro',perf:'R$420',cuts:'7 cortes',emoji:'👑'},
+  {name:'Marcos Lima',role:'Barbeiro Sênior',perf:'R$310',cuts:'6 cortes',emoji:'✂'},
+  {name:'Felipe Dias',role:'Barbeiro',perf:'R$160',cuts:'4 cortes',emoji:'💈'},
+];
+function renderTeam() {
+  document.getElementById('team-list').innerHTML = team.map(t => `
+    <div class="team-item">
+      <div class="team-avatar">${t.emoji}</div>
+      <div class="team-info"><div class="team-name">${t.name}</div><div class="team-role">${t.role}</div></div>
+      <div class="team-perf"><div class="team-val">${t.perf}</div><div class="team-cuts">${t.cuts}</div></div>
+    </div>
+  `).join('');
+}
+
+// ─── SERVICES ──────────────────────────────────────────────
+const services = [
+  {name:'Corte + Barba',price:'R$60',time:'45 min'},
+  {name:'Corte',price:'R$40',time:'30 min'},
+  {name:'Combo VIP',price:'R$90',time:'60 min'},
+  {name:'Barba',price:'R$35',time:'20 min'},
+  {name:'Hidratação',price:'R$55',time:'40 min'},
+];
+function renderServices() {
+  document.getElementById('services-list').innerHTML = services.map(s => `
+    <div class="service-item">
+      <div class="svc-name">${s.name}</div>
+      <div class="svc-time">${s.time}</div>
+      <div class="svc-price">${s.price}</div>
+    </div>
+  `).join('');
+}
+
+// ─── CLIENTS ───────────────────────────────────────────────
+const clients = [
+  {name:'Carlos Mendes',since:'Jan 2024',visits:28,spent:'R$1.680',tag:'vip',emoji:'👑'},
+  {name:'Rafael Silva',since:'Mar 2025',visits:12,spent:'R$480',tag:'rec',emoji:'✂'},
+  {name:'João Pedro',since:'Mai 2026',visits:1,spent:'R$90',tag:'new',emoji:'🆕'},
+  {name:'Lucas Torres',since:'Ago 2024',visits:22,spent:'R$770',tag:'vip',emoji:'💎'},
+  {name:'Marcos Lima Jr',since:'Fev 2026',visits:6,spent:'R$240',tag:'rec',emoji:'✂'},
+  {name:'Paulo Ramos',since:'Jan 2025',visits:18,spent:'R$720',tag:'rec',emoji:'✂'},
+];
+function renderClients() {
+  const tagMap = {vip:['tag-vip','VIP · ASSINANTE'],rec:['tag-rec','RECORRENTE'],new:['tag-new','NOVO CLIENTE']};
+  document.getElementById('clients-grid').innerHTML = clients.map(c => `
+    <div class="card client-card">
+      <div class="cc-top">
+        <div class="cc-avatar">${c.emoji}</div>
+        <div><div class="cc-name">${c.name}</div><div class="cc-since">desde ${c.since}</div></div>
+      </div>
+      <div class="cc-stats">
+        <div class="cc-stat"><div class="cc-stat-val">${c.visits}</div><div class="cc-stat-key">VISITAS</div></div>
+        <div class="cc-stat"><div class="cc-stat-val">${c.spent}</div><div class="cc-stat-key">GASTO TOTAL</div></div>
+      </div>
+      <span class="cc-tag ${tagMap[c.tag][0]}">${tagMap[c.tag][1]}</span>
+    </div>
+  `).join('');
+}
+
+// ─── WHATSAPP ──────────────────────────────────────────────
+const contacts = [
+  {name:'Carlos Mendes',preview:'Quero agendar para amanhã...',time:'09:12',active:true},
+  {name:'Rafael Silva',preview:'Confirmo o horário!',time:'08:45'},
+  {name:'João Pedro',preview:'Preciso cancelar...',time:'08:20'},
+];
+const chatMsgs = [
+  {from:'client',text:'Oi! Quero agendar um corte para amanhã às 10h',time:'09:10'},
+  {from:'bot',text:'Olá, Carlos! 👋 Amanhã às 10h está disponível com o Thiago. Confirmo o agendamento?\n\n✂ Corte — R$40\n⏱ 30 minutos',time:'09:10'},
+  {from:'client',text:'Sim! Pode confirmar',time:'09:11'},
+  {from:'bot',text:'✅ Agendamento confirmado!\n\n📅 Sáb 24 Mai · 10:00h\n✂ Corte com Thiago\n💈 Blade & Style — Rua das Flores, 123\n\nVou te lembrar 1h antes! Até lá 🤝',time:'09:11'},
+  {from:'client',text:'Perfeito, muito obrigado!',time:'09:12'},
+];
+function renderWpp() {
+  document.getElementById('wpp-contacts').innerHTML = contacts.map(c => `
+    <div class="contact-item ${c.active?'active':''}">
+      <div class="ci-avatar">👤</div>
+      <div style="flex:1;min-width:0;"><div class="ci-name">${c.name}</div><div class="ci-preview" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.preview}</div></div>
+      <div class="ci-time">${c.time}</div>
+    </div>
+  `).join('');
+  document.getElementById('chat-msgs').innerHTML = chatMsgs.map(m => `
+    <div>
+      <div class="msg msg-${m.from==='client'?'client':'bot'}">${m.text.replace(/\n/g,'<br/>')}</div>
+      <div class="msg-time" style="text-align:${m.from==='client'?'left':'right'}">${m.time}</div>
+    </div>
+  `).join('');
+  document.getElementById('chat-msgs').scrollTop = 9999;
+}
+function sendMsg() {
+  const inp = document.getElementById('chat-input-field');
+  if (!inp.value.trim()) return;
+  const el = document.getElementById('chat-msgs');
+  el.innerHTML += `<div><div class="msg msg-bot">${inp.value}</div><div class="msg-time" style="text-align:right">agora</div></div>`;
+  inp.value = '';
+  el.scrollTop = 9999;
+}
+document.addEventListener('keydown', e => {
+  if (e.key==='Enter') sendMsg();
+});
+
+// ─── FINANCE ───────────────────────────────────────────────
+const incomes = [
+  {label:'Corte + Barba · Carlos M.',val:'R$60'},
+  {label:'Combo VIP · João P.',val:'R$90'},
+  {label:'Assinatura · Lucas T.',val:'R$50'},
+  {label:'Corte · Rafael S.',val:'R$40'},
+  {label:'Barba · Marcos L.',val:'R$35'},
+];
+const expenses = [
+  {label:'Produtos (navalhas, pomadas)',val:'R$320'},
+  {label:'Aluguel da barbearia',val:'R$2.800'},
+  {label:'BarberOS · Plano Pro',val:'R$99'},
+  {label:'Energia + Água',val:'R$280'},
+  {label:'Comissões barbeiros',val:'R$701'},
+];
+function renderFinance() {
+  document.getElementById('finance-in').innerHTML = incomes.map(i => `
+    <div class="finance-item"><div class="fi-dot" style="background:#4ADE80"></div><div class="fi-label">${i.label}</div><div class="fi-val fi-in">${i.val}</div></div>
+  `).join('');
+  document.getElementById('finance-out').innerHTML = expenses.map(i => `
+    <div class="finance-item"><div class="fi-dot" style="background:#F87171"></div><div class="fi-label">${i.label}</div><div class="fi-val fi-out">${i.val}</div></div>
+  `).join('');
+}
+
+// ─── INIT ──────────────────────────────────────────────────
+renderAgenda();
+renderWeekChart();
+renderTeam();
+renderServices();
+renderClients();
+renderWpp();
+renderFinance();
+</script>
+</body>
+</html>
